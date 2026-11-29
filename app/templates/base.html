@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SecureDMS{% endblock %} · SecureDMS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('main.index') }}">🔒 SecureDMS</a>
+  {% if current_user %}
+  <nav>
+    <a href="{{ url_for('main.dashboard') }}"{% if request.endpoint in ('main.dashboard', 'main.document', 'main.verify') %} aria-current="page"{% endif %}>Documents</a>
+    {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('main.admin') }}"{% if request.endpoint == 'main.admin' %} aria-current="page"{% endif %}>Admin</a>
+      <a href="{{ url_for('main.admin_audit') }}"{% if request.endpoint in ('main.admin_audit', 'main.admin_audit_verify') %} aria-current="page"{% endif %}>Audit log</a>
+    {% endif %}
+    <a href="{{ url_for('main.change_password') }}"{% if request.endpoint == 'main.change_password' %} aria-current="page"{% endif %}>Change password</a>
+    <span class="who">{{ current_user.username }}{% if current_user.role == 'admin' %} <span class="badge admin">admin</span>{% endif %}</span>
+    <form method="post" action="{{ url_for('main.logout') }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="link">Sign out</button>
+    </form>
+  </nav>
+  {% endif %}
+</header>
+<main>
+  {% for kind, msg in get_flashes() %}<div class="flash {{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ msg }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer>CS3002 Information Security · Secure Document Management System prototype</footer>
+</body>
+</html>

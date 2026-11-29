@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Audit verification{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Audit chain verification</h1>
+  {% if result.ok %}<div class="flash ok" role="status">✔ All {{ result.checked }} records verified. No tampering detected.</div>
+  {% else %}<div class="flash error" role="alert">✘ {{ 'TAMPERING DETECTED in the audit log' if result.tampering else 'Audit verification could not be completed' }} ({{ result.checked }} records checked).</div>
+  <ul>{% for p in result.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+  <a href="{{ url_for('main.admin_audit') }}">← Back to audit log</a>
+</section>
+{% endblock %}

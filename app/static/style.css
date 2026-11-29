@@ -1,0 +1,57 @@
+:root { --bg:#f4f6fa; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#e3e7ef; --accent:#2f4fb5; --ok:#1d7a46; --err:#b42318; --warn:#b54708; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); font-size:15px; }
+.topbar { display:flex; justify-content:space-between; align-items:center; padding:12px 28px; background:#1d2433; color:#fff; }
+.topbar a, .topbar button.link { color:#dfe5f3; text-decoration:none; margin-left:18px; }
+.brand { font-weight:700; color:#fff !important; margin:0 !important; font-size:18px; }
+.who { margin-left:18px; color:#9fb0d6; }
+main { max-width:1100px; margin:24px auto; padding:0 20px; }
+footer { text-align:center; color:var(--muted); font-size:12px; padding:30px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 24px; margin-bottom:20px; }
+.narrow { max-width:440px; margin:40px auto; }
+h1 { font-size:22px; margin-top:0; } h2 { font-size:18px; margin-top:0; } h3 { font-size:15px; margin:20px 0 8px; }
+label { display:block; margin-bottom:12px; font-weight:500; }
+input, select { display:block; width:100%; padding:8px 10px; border:1px solid #cfd5e2; border-radius:6px; font:inherit; margin-top:4px; }
+.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+.row input, .row select { width:auto; flex:1; margin:0; }
+button, .button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 16px; font:inherit; cursor:pointer; text-decoration:none; display:inline-block; }
+button.secondary, .button.secondary { background:#e8ecf7; color:var(--accent); }
+button.danger { background:var(--err); }
+button.small { padding:4px 10px; font-size:13px; }
+button.link { background:none; padding:0; }
+form.inline { display:inline; }
+table { width:100%; border-collapse:collapse; }
+th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-weight:600; font-size:13px; }
+table.log td { font-size:13px; }
+tr.o-denied td, tr.o-alert td { background:#fff4f2; } tr.o-failure td { background:#fffaeb; }
+.muted { color:var(--muted); } .small { font-size:12px; }
+code { background:#f0f2f7; padding:1px 5px; border-radius:4px; word-break:break-all; }
+dl.grid { display:grid; grid-template-columns: 180px 1fr; gap:6px 12px; } dt { color:var(--muted); } dd { margin:0; }
+.flash { padding:10px 14px; border-radius:6px; margin-bottom:14px; background:#eef2ff; }
+.flash.ok { background:#ecfdf3; color:var(--ok); } .flash.error { background:#fef3f2; color:var(--err); }
+.badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; background:#eef2ff; color:var(--accent); }
+.badge.owner { background:#ecfdf3; color:var(--ok); } .badge.editor { background:#fffaeb; color:var(--warn); }
+.badge.admin, .badge.danger { background:#fef3f2; color:var(--err); } .badge.warn { background:#fffaeb; color:var(--warn); }
+
+.topbar { gap: 12px 24px; flex-wrap: wrap; }
+.topbar nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; min-width: 0; }
+.topbar nav a, .topbar nav button.link, .who { margin-left: 0; }
+.topbar nav [aria-current="page"] { color: #fff; text-decoration: underline; text-underline-offset: .3em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.topbar :focus-visible { outline-color: #fff; }
+.table-scroll { overflow-x: auto; }
+.table-actions { margin: 0; gap: 6px; }
+.labeled-row { align-items: flex-end; }
+.labeled-row label { flex: 1 1 140px; min-width: 0; margin: 0; }
+.labeled-row label input, .labeled-row label select { width: 100%; margin-top: 4px; }
+.row input[type="file"] { min-width: 0; max-width: 100%; }
+h1, td, dd, .who { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .topbar { padding: 12px 16px; }
+  main { margin: 16px auto; padding: 0 12px; }
+  .card { padding: 16px; }
+  dl.grid { grid-template-columns: minmax(0, 1fr); }
+  dl.grid dd { margin-bottom: 6px; }
+  .table-scroll th, .table-scroll td { min-width: 5rem; }
+}

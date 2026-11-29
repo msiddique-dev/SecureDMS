@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Integrity report{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Integrity report</h1>
+  {% if report.ok %}<div class="flash ok" role="status">✔ Document is intact and authentic.</div>
+  {% elif doc.rekey_required %}<div class="flash error" role="alert">Access paused. The owner must upload a replacement before downloads resume.</div>
+  {% else %}<div class="flash error" role="alert">✘ Integrity verification FAILED. The document will not be released.</div>{% endif %}
+  <table>
+    <tr><th>Check</th><th>Result</th></tr>
+    {% for k, v in report.checks.items() %}<tr><td>{{ k.replace('_', ' ') }}</td><td>{{ '✔ pass' if v else '✘ FAIL' }}</td></tr>{% endfor %}
+  </table>
+  <p>{{ 'Signed by' if report.checks.signature_valid else 'Claimed signer (unverified)' }} <strong>{{ report.signer or 'unknown' }}</strong> · version v{{ report.version }}</p>
+  {% if report.problems %}<ul>{% for p in report.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+  <a href="{{ url_for('main.document', doc_id=doc.id) }}">← Back to document</a>
+</section>
+{% endblock %}

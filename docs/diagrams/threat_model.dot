@@ -1,0 +1,19 @@
+digraph T {
+  rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=9, color="#b42318", fontcolor="#b42318"];
+  label="SecureDMS - Threat Model (data-flow diagram with trust boundaries)"; labelloc=t; fontsize=16;
+  attacker1 [label="External attacker\n(credential stuffing, CSRF,\nlink sharing)", shape=octagon, style=filled, fillcolor="#fef3f2", color="#b42318"];
+  attacker2 [label="Malicious user / insider\n(IDOR, privilege misuse,\nkeeps access after revoke)", shape=octagon, style=filled, fillcolor="#fef3f2", color="#b42318"];
+  attacker3 [label="Storage / DB thief or\nrogue operator\n(disk copy, backup theft,\nlog tampering)", shape=octagon, style=filled, fillcolor="#fef3f2", color="#b42318"];
+  user [label="Legitimate user", shape=box, style="rounded,filled", fillcolor="#ecfdf3"];
+  admin [label="Administrator", shape=box, style="rounded,filled", fillcolor="#ecfdf3"];
+  subgraph cluster_tb1 { label="TB1: network / browser boundary"; style=dashed; color="#2f4fb5";
+    subgraph cluster_tb2 { label="TB2: application process"; style=dashed; color="#1d7a46";
+      app [label="SecureDMS app\n(authN, authZ, crypto, audit)", shape=box, style="rounded,filled", fillcolor="#eef2ff"]; }
+  }
+  subgraph cluster_tb3 { label="TB3: persistence"; style=dashed; color="#667085";
+    db [label="Database", shape=cylinder]; st [label="Blob storage", shape=cylinder]; }
+  subgraph cluster_tb4 { label="TB4: secrets"; style=dashed; color="#6941c6"; key [label="Audit key + anchor", shape=note]; }
+  user -> app [color="#1d2433", fontcolor="#1d2433", label="HTTPS"]; admin -> app [color="#1d2433", fontcolor="#1d2433"];
+  app -> db [color="#1d2433"]; app -> st [color="#1d2433"]; app -> key [color="#1d2433"];
+  attacker1 -> app [label="S, T, D, E"]; attacker2 -> app [label="I, E, R"]; attacker3 -> db [label="I, T, R"]; attacker3 -> st [label="I, T"];
+}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}Admin{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Users</h1>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
+    <tr><th>Username</th><th>Role</th><th>Status</th><th>Docs owned</th><th>Created</th><th>Actions</th></tr>
+    {% for u in users %}
+    <tr><td>{{ u.username }}</td><td>{{ u.role }}</td>
+      <td>{% if u.disabled %}<span class="badge danger">disabled</span>{% elif u.locked_until > now %}<span class="badge warn">locked</span>{% else %}active{% endif %}</td>
+      <td>{{ u.docs }}</td><td>{{ u.created_at|ts }}</td>
+      <td><div class="row table-actions">
+        {% for act in (['enable'] if u.disabled else ['disable']) + (['unlock'] if u.locked_until > now else []) %}
+        <form method="post" action="{{ url_for('main.admin_user_action', user_id=u.id, action=act) }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="small {{ 'danger' if act == 'disable' else 'secondary' }}">{{ act|capitalize }}</button>
+        </form>{% endfor %}
+      </div></td></tr>
+    {% endfor %}
+  </table></div>
+</section>
+<section class="card">
+  <h2>Documents (metadata only)</h2>
+  <p class="muted small">Administrators can see that a document exists, but its name and contents are encrypted
+    with keys that administrators do not hold (least privilege / separation of duties).</p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
+    <tr><th>Document ID</th><th>Owner</th><th>Version</th><th>Encrypted size</th><th>Users with access</th><th>Updated</th></tr>
+    {% for d in docs %}
+    <tr><td><code class="small">{{ d.id }}</code></td><td>{{ d.owner }}</td><td>v{{ d.version }}</td><td>{{ d.size|size }}</td><td>{{ d.grantees }}</td><td>{{ d.updated_at|ts }}</td></tr>
+    {% endfor %}
+  </table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% block title %}{{ meta.name }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ meta.name }}</h1>
+  <dl class="grid">
+    <dt>Document ID</dt><dd><code>{{ doc.id }}</code></dd>
+    <dt>Your role</dt><dd><span class="badge {{ perm.role }}">{{ perm.role }}</span>{% if perm.expires_at %} (expires {{ perm.expires_at|ts }}){% endif %}</dd>
+    <dt>Version</dt><dd>v{{ doc.version }}</dd>
+    <dt>Encrypted size</dt><dd>{{ doc.size|size }}</dd>
+    <dt>Ciphertext SHA-256</dt><dd><code class="small">{{ doc.blob_sha256 }}</code></dd>
+    <dt>Plaintext SHA-256</dt><dd><code class="small">{{ meta.sha256 }}</code></dd>
+    <dt>Last updated</dt><dd>{{ doc.updated_at|ts }}</dd>
+  </dl>
+  {% if doc.rekey_required %}
+  <div class="flash error" role="alert"><strong>Access paused.</strong>
+    {% if perm.role == 'owner' %}Upload a replacement below to restore access for the remaining recipients.
+    {% else %}The owner must upload a replacement before downloads resume.{% endif %}
+  </div>
+  {% endif %}
+  <div class="row">
+    {% if not doc.rekey_required %}<a class="button" href="{{ url_for('main.download', doc_id=doc.id) }}">Download</a>{% endif %}
+    <a class="button secondary" href="{{ url_for('main.verify', doc_id=doc.id) }}">Verify integrity</a>
+  </div>
+</section>
+
+{% if perm.role == 'owner' or (perm.role == 'editor' and not doc.rekey_required) %}
+<section class="card">
+  <h2>Upload new version</h2>
+  <form method="post" action="{{ url_for('main.update', doc_id=doc.id) }}" enctype="multipart/form-data" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="file" name="file" required>
+    <button>Replace content</button>
+  </form>
+  <p class="muted small">The new version is encrypted under a new key and signed with your Ed25519 key.</p>
+</section>
+{% endif %}
+
+{% if access is not none %}
+<section class="card">
+  <h2>Access control</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
+    <tr><th>User</th><th>Role</th><th>Granted</th><th>Expires</th><th></th></tr>
+    {% for a in access %}
+    <tr><td>{{ a.username }}</td><td><span class="badge {{ a.role }}">{{ a.role }}</span></td>
+      <td>{{ a.granted_at|ts }}</td><td>{{ a.expires_at|ts if a.expires_at else 'never' }}{% if a.expired %} <span class="badge warn">Expired</span>{% endif %}</td>
+      <td>{% if a.role != 'owner' %}
+        <form method="post" action="{{ url_for('main.revoke', doc_id=doc.id) }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="user_id" value="{{ a.user_id }}">
+          <button class="danger small">Revoke</button>
+        </form>{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% if not doc.rekey_required %}
+  <h3>Share with another user</h3>
+  <form method="post" action="{{ url_for('main.share', doc_id=doc.id) }}" class="row labeled-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Recipient username<input name="username" required maxlength="32"></label>
+    <label>Role<select name="role"><option value="viewer">viewer (read only)</option><option value="editor">editor (read + new versions)</option></select></label>
+    <label>Expiry in hours (optional)<input name="expires_hours" inputmode="numeric" maxlength="4"></label>
+    <button>Share</button>
+  </form>
+  <p class="muted small">Sharing wraps the document key for the recipient. Revoking access rotates the key when the stored document can be verified.</p>
+  {% endif %}
+
+  <h3>Danger zone</h3>
+  <form method="post" action="{{ url_for('main.delete', doc_id=doc.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="danger">Delete document permanently</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

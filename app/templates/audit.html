@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Audit log{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Audit log</h1>
+  <div class="row"><a class="button" href="{{ url_for('main.admin_audit_verify') }}">Verify hash chain</a></div>
+  <form method="get" class="row labeled-row">
+    <label>User<input name="actor_name" value="{{ filters.get('actor_name','') }}"></label>
+    <label>Action<input name="action" placeholder="e.g. DOC_DOWNLOAD" value="{{ filters.get('action','') }}"></label>
+    <label>Outcome<select name="outcome">
+      <option value="">any outcome</option>
+      {% for o in ['SUCCESS','DENIED','FAILURE','ALERT'] %}<option {% if filters.get('outcome')==o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+    </select></label>
+    <label>Target contains<input name="target" value="{{ filters.get('target','') }}"></label>
+    <button>Filter</button>
+  </form>
+  {% if summary %}
+  <h3>Suspicious activity (last 24h: denied / failed / alert events)</h3>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table><tr><th>User</th><th>Events</th></tr>
+  {% for s in summary %}<tr><td>{{ s.actor_name or '(anonymous)' }}</td><td>{{ s.n }}</td></tr>{% endfor %}</table></div>
+  {% endif %}
+  <h3>Events (newest first, max 500)</h3>
+  {% if rows %}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Audit events"><table class="log">
+    <tr><th>#</th><th>Time</th><th>User</th><th>Action</th><th>Outcome</th><th>Target</th><th>IP</th><th>Details</th></tr>
+    {% for r in rows %}
+    <tr class="o-{{ r.outcome|lower }}"><td>{{ r.seq }}</td><td>{{ r.ts|ts }}</td><td>{{ r.actor_name or '-' }}</td><td>{{ r.action }}</td>
+      <td>{{ r.outcome }}</td><td><code class="small">{{ r.target or '' }}</code></td><td>{{ r.ip }}</td><td>{{ r.details or '' }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted" role="status">{{ 'No events match these filters.' if filters else 'No audit events yet.' }}</p>{% endif %}
+</section>
+{% endblock %}

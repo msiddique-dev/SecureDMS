@@ -1,0 +1,173 @@
+SecureDMS - controlled security test run
+Date        : 2026-11-29 18:46:53
+Test data   : isolated synthetic accounts and documents
+Accounts    : alice (owner), bob, carol (users), admin (administrator)
+Setup       : alice uploaded 'merger-plan-BLUEFALCON.txt' -> doc id b0108f01-6950-4f00-a97e-0a5ddde76945
+
+==============================================================================
+SCENARIO 1: Unauthorized document access
+  Threat : Authenticated user reads a document not shared with them
+  Asset  : Confidentiality of alice's document
+------------------------------------------------------------------------------
+  Steps: bob (no permission) requests the view, download and verify URLs of alice's document.
+  [PASS] GET /documents/<id> as bob
+         expected: 404 Not Found, no content
+         actual  : 404, secret in body = False
+  [PASS] GET /documents/<id>/download as bob
+         expected: 404 Not Found, no content
+         actual  : 404, secret in body = False
+  [PASS] GET /documents/<id>/verify as bob
+         expected: 404 Not Found, no content
+         actual  : 404, secret in body = False
+  [PASS] Same URL without logging in
+         expected: 302 redirect to /login
+         actual  : 302 -> /login?next=/documents/b0108f01-6950-4f00-a97e-0a5ddde76945/download
+
+==============================================================================
+SCENARIO 2: Identifier manipulation (IDOR)
+  Threat : User edits the document ID in a request URL / form
+  Asset  : Other users' documents
+------------------------------------------------------------------------------
+  Steps: bob downloads his own doc aafa1ef3-a328-4450-85a3-af606fee9932, then replaces the ID with alice's ID,
+         a random UUID, a sequential number and a path-traversal string.
+  [PASS] bob downloads his own document
+         expected: 200
+         actual  : 200
+  [PASS] ID tampered to b0108f01-6950-4f00-a97e-0a5ddde76945
+         expected: 404
+         actual  : 404
+  [PASS] ID tampered to d00448e2-d0ea-49b8-b4bc-1178c8699837
+         expected: 404
+         actual  : 404
+  [PASS] ID tampered to 1
+         expected: 404
+         actual  : 404
+  [PASS] ID tampered to ..%2F..%2Fdata%2Fsdms.db
+         expected: 404
+         actual  : 404
+  [PASS] Response for 'exists but forbidden' vs 'does not exist'
+         expected: identical (no oracle)
+         actual  : identical
+  [PASS] bob (editor) forges the owner-only revoke form for carol
+         expected: 403 Forbidden
+         actual  : 403
+
+==============================================================================
+SCENARIO 3: Storage exposure
+  Threat : Attacker copies the whole data directory (DB + blob storage)
+  Asset  : Document contents, filenames, keys
+------------------------------------------------------------------------------
+  Steps: walk every file under data/, search for plaintext markers, inspect blobs and tables.
+  [PASS] Plaintext markers found in DB or storage
+         expected: none
+         actual  : none
+  Blob file name    : 344f5b139dcb39ec5baa9fd47fdb08e6.bin (random, unrelated to document name)
+  Blob entropy      : 6.33 bits/byte over 108 bytes (max possible for this length ~6.75; plaintext 4.93)
+                      (demo uses reduced test parameters; production: m=64 MiB, t=3, p=4)
+  users.priv_blob   : 92 bytes AES-GCM ciphertext (key derived from password)
+  permissions.wrapped_dek : 92 bytes (DEK wrapped to owner's X25519 public key)
+  CAN be learned    : usernames, number of documents, ciphertext sizes (~plaintext size),
+                      timestamps, who owns / shares with whom, audit history.
+  CANNOT be learned : contents, filenames, MIME types, DEKs, private keys, passwords
+                      (offline Argon2id guessing is the only path; cost 64 MiB per guess).
+
+==============================================================================
+SCENARIO 4: Document modification outside the application
+  Threat : Attacker with file-system access edits a blob
+  Asset  : Integrity of stored documents
+------------------------------------------------------------------------------
+  Steps: (a) flip one bit in the stored ciphertext; (b) also recompute the stored SHA-256 in the DB;
+         (c) swap ciphertext files between two documents.
+  [PASS] (a) Verify after 1-bit flip
+         expected: 409 + 'hash does not match'
+         actual  : 409
+  [PASS] (a) Download after 1-bit flip
+         expected: 409, content withheld
+         actual  : 409, secret released = False
+  [PASS] (b) Hash also forged in DB
+         expected: 409 - Ed25519 signature over manifest fails
+         actual  : 409; signature check failed = True
+  [PASS] Restore original bytes
+         expected: 200 intact
+         actual  : 200
+  [PASS] (c) Blob swapped with another document
+         expected: 409
+         actual  : 409
+  Audit log recorded 4 ALERT event(s) for the integrity failures.
+
+==============================================================================
+SCENARIO 5: Privilege misuse
+  Threat : User attempts operations beyond their role
+  Asset  : Document integrity, sharing control, admin functions
+------------------------------------------------------------------------------
+  Steps: alice grants bob VIEWER. bob then tries editor/owner/admin operations.
+  [PASS] viewer uploads new version
+         expected: 403
+         actual  : 403
+  [PASS] viewer re-shares to carol
+         expected: 403
+         actual  : 403
+  [PASS] viewer deletes document
+         expected: 403
+         actual  : 403
+  [PASS] user opens /admin
+         expected: 403
+         actual  : 403
+  [PASS] user disables alice via admin endpoint
+         expected: 403
+         actual  : 403
+  [PASS] register with injected role=admin
+         expected: role stays 'user'
+         actual  : user
+  [PASS] ADMIN downloads alice's document
+         expected: 404 (admins hold no DEK)
+         actual  : 404
+
+==============================================================================
+SCENARIO 6: Permission revocation
+  Threat : Revoked user (possibly malicious insider) keeps reading
+  Asset  : Ongoing confidentiality after revocation
+------------------------------------------------------------------------------
+  Steps: bob (viewer) downloads the doc and secretly extracts his unwrapped DEK.
+         alice revokes bob. bob retries; bob tries his stolen DEK on the stored blob.
+  [PASS] bob downloads before revocation
+         expected: 200
+         actual  : 200
+  [PASS] bob downloads after revocation
+         expected: 404
+         actual  : 404
+  Document re-keyed: version 3 -> 4, new blob b74dba154cfef347d9217c7a884411f2.bin
+  [PASS] bob's stolen old DEK vs re-keyed blob
+         expected: decryption fails
+         actual  : InvalidTag - cannot decrypt
+  LIMITATION: the copy bob downloaded before revocation remains readable on his machine.
+              Cryptography cannot un-share data already disclosed (see report).
+
+==============================================================================
+SCENARIO 7: Audit tampering
+  Threat : Insider hides their tracks by editing or deleting log records
+  Asset  : Accountability / audit trail
+------------------------------------------------------------------------------
+  Baseline chain verification: 37 records, ok=True
+  [PASS] (a) UPDATE via SQL
+         expected: rejected by append-only trigger
+         actual  : blocked: audit_log is append-only
+  [PASS] (b) DELETE via SQL
+         expected: rejected by append-only trigger
+         actual  : blocked: audit_log is append-only
+  Attacker with raw file access drops the triggers and edits a DENIED record of bob...
+  [PASS] (c) record #6 silently edited
+         expected: HMAC mismatch reported
+         actual  : ['Record #6: HMAC mismatch (record contents were modified)']
+  [PASS] (d) record #7 deleted
+         expected: sequence gap reported
+         actual  : ['Sequence gap: expected #7, found #8 (record(s) deleted)']
+  [PASS] (e) newest record deleted (truncation)
+         expected: anchor mismatch reported
+         actual  : ['Head mismatch with external anchor (anchor says #37, log ends at #36) - newest records truncated or replaced']
+  [PASS] Admin 'Verify hash chain' page
+         expected: 409 TAMPERING DETECTED
+         actual  : 409
+
+==============================================================================
+SUMMARY: 30/30 security checks behaved as expected.

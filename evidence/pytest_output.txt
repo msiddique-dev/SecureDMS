@@ -1,0 +1,7 @@
+﻿SecureDMS final pytest evidence
+Result carried forward from the verified run after the approved frontend changes.
+The suite was not rerun during evidence collection. Application source was not changed.
+
+Environment: Windows, project virtual environment
+Command: .\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+Observed result: 67 passed in 54.62s

@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block title %}Documents{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Upload a document</h2>
+  <form method="post" action="{{ url_for('main.upload') }}" enctype="multipart/form-data" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="file" name="file" required>
+    <button>Encrypt &amp; upload</button>
+  </form>
+  <p class="muted small">Files are encrypted with AES-256-GCM under a fresh per-document key before they are written to storage. Max 20 MB.</p>
+</section>
+
+<section class="card">
+  <h2>My documents</h2>
+  {% if owned %}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
+    <tr><th>Name</th><th>Version</th><th>Size</th><th>Updated</th></tr>
+    {% for d in owned %}
+    <tr><td><a href="{{ url_for('main.document', doc_id=d.id) }}">{{ d.name }}</a></td>
+        <td>v{{ d.version }}</td><td>{{ d.size|size }}</td><td>{{ d.updated_at|ts }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">You have not uploaded any documents yet.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Shared with me</h2>
+  {% if shared %}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
+    <tr><th>Name</th><th>Owner</th><th>My role</th><th>Expires</th><th>Updated</th></tr>
+    {% for d in shared %}
+    <tr><td><a href="{{ url_for('main.document', doc_id=d.id) }}">{{ d.name }}</a></td>
+        <td>{{ d.owner }}</td><td><span class="badge {{ d.role }}">{{ d.role }}</span></td>
+        <td>{{ d.expires_at|ts if d.expires_at else 'never' }}</td><td>{{ d.updated_at|ts }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">Nothing has been shared with you.</p>{% endif %}
+</section>
+{% endblock %}

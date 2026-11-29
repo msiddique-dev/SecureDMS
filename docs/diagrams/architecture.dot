@@ -1,0 +1,37 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eef2ff", color="#2f4fb5"]; edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  label="SecureDMS - System Architecture and Data Flows"; labelloc=t; fontsize=16;
+
+  subgraph cluster_client { label="Untrusted zone: User device"; style="dashed"; color="#b42318"; fontcolor="#b42318";
+    browser [label="Web browser\n(HTML forms, no JS)\nHttpOnly SameSite=Strict cookie", fillcolor="#fff4f2", color="#b42318"]; }
+
+  subgraph cluster_server { label="Trust boundary: Application server process"; style="dashed"; color="#1d7a46"; fontcolor="#1d7a46";
+    web   [label="Flask routes\n(input validation, CSRF,\nsecurity headers)"];
+    authn [label="Auth module\nArgon2id verify, lockout,\nserver-side sessions"];
+    sess  [label="In-memory session store\n(unlocked user private keys,\nCSRF token; never on disk)", fillcolor="#fffaeb", color="#b54708"];
+    authz [label="Authorization\nauthorize(user, doc, action)\nRBAC + per-document DAC"];
+    docs  [label="Document service\nAES-256-GCM, DEK wrap (X25519),\nEd25519 sign, re-key on revoke"];
+    aud   [label="Audit module\nHMAC-SHA256 hash chain"];
+  }
+
+  subgraph cluster_data { label="Data at rest (assume may be stolen)"; style="dashed"; color="#667085"; fontcolor="#667085";
+    db    [label="SQLite DB\nusers (hash, pubkeys, sealed privkeys)\ndocuments (encrypted names, hashes, sigs)\npermissions (wrapped DEKs)\naudit_log (append-only)", shape=cylinder, fillcolor="#f4f6fa"];
+    store [label="Blob storage\nrandom-named .bin files\nAES-GCM ciphertext only", shape=cylinder, fillcolor="#f4f6fa"];
+  }
+  subgraph cluster_secret { label="Separate secrets location"; style="dashed"; color="#6941c6"; fontcolor="#6941c6";
+    akey  [label="audit_hmac.key\naudit_anchor.json", shape=note, fillcolor="#f4f0ff", color="#6941c6"]; }
+
+  browser -> web [label="HTTPS (TLS)\nlogin / upload / download", dir=both];
+  web -> authn [label="credentials"];
+  authn -> sess [label="unlock keys\n(Argon2id KDF)"];
+  web -> authz [label="every doc request"];
+  authz -> db [label="permission lookup"];
+  authz -> docs [label="allowed"];
+  docs -> sess [label="user keys"];
+  docs -> store [label="ciphertext"];
+  docs -> db [label="metadata, wrapped DEKs"];
+  authn -> db;
+  web -> aud [label="security events"];
+  aud -> db [label="append record"];
+  aud -> akey [label="HMAC key / head anchor"];
+}

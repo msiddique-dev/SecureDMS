@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Register{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Create account</h1>
+  {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Username <input name="username" required pattern="[A-Za-z0-9_.\-]{3,32}" maxlength="32" autocomplete="username"></label>
+    <label>Password <input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+    <label>Confirm password <input name="confirm" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+    <p class="muted small">At least 10 characters with letters and digits. Your password also protects your
+      encryption keys: <strong>if you forget it, your documents cannot be recovered</strong> (not even by an administrator).</p>
+    <button>Register</button>
+  </form>
+</section>
+{% endblock %}
